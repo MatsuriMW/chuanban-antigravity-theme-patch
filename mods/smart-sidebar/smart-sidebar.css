@@ -1,0 +1,211 @@
+/* ============================================================================
+ * smart-sidebar.css — 侧栏项目折叠智能露出 & 任务状态关键词配色
+ * 兼容 chuanban-antigravity-theme-patch（Absolutely / Morandi / Native / Onyx / Warm Dark）
+ * ============================================================================ */
+
+/* 状态配色变量（浅色模式：莫兰迪/暖纸柔和色调） */
+[data-testid="conversation-row-sidebar"][data-ag-ss-status="todo"],
+.ag-ss-peek-row[data-ag-ss-status="todo"] {
+  --ag-ss-accent: #C8643B;
+  --ag-ss-bg: rgba(200, 100, 59, 0.085);
+  --ag-ss-bg-hover: rgba(200, 100, 59, 0.145);
+  --ag-ss-bg-solid: color-mix(in srgb, #C8643B 9%, var(--sidebar, #F7F5F0));
+}
+
+[data-testid="conversation-row-sidebar"][data-ag-ss-status="toread"],
+.ag-ss-peek-row[data-ag-ss-status="toread"] {
+  --ag-ss-accent: #3D6F7D;
+  --ag-ss-bg: rgba(61, 111, 125, 0.085);
+  --ag-ss-bg-hover: rgba(61, 111, 125, 0.145);
+  --ag-ss-bg-solid: color-mix(in srgb, #3D6F7D 9%, var(--sidebar, #F7F5F0));
+}
+
+[data-testid="conversation-row-sidebar"][data-ag-ss-status="toreview"],
+.ag-ss-peek-row[data-ag-ss-status="toreview"] {
+  --ag-ss-accent: #7B5EA7;
+  --ag-ss-bg: rgba(123, 94, 167, 0.085);
+  --ag-ss-bg-hover: rgba(123, 94, 167, 0.145);
+  --ag-ss-bg-solid: color-mix(in srgb, #7B5EA7 9%, var(--sidebar, #F7F5F0));
+}
+
+[data-testid="conversation-row-sidebar"][data-ag-ss-status="suspended"],
+.ag-ss-peek-row[data-ag-ss-status="suspended"] {
+  --ag-ss-accent: #8A7E72;
+  --ag-ss-bg: rgba(138, 126, 114, 0.095);
+  --ag-ss-bg-hover: rgba(138, 126, 114, 0.155);
+  --ag-ss-bg-solid: color-mix(in srgb, #8A7E72 10%, var(--sidebar, #F7F5F0));
+}
+
+[data-testid="conversation-row-sidebar"][data-ag-ss-status="wip"],
+.ag-ss-peek-row[data-ag-ss-status="wip"] {
+  --ag-ss-accent: #467D62;
+  --ag-ss-bg: rgba(70, 125, 98, 0.085);
+  --ag-ss-bg-hover: rgba(70, 125, 98, 0.145);
+  --ag-ss-bg-solid: color-mix(in srgb, #467D62 9%, var(--sidebar, #F7F5F0));
+}
+
+[data-testid="conversation-row-sidebar"][data-ag-ss-status="blocked"],
+.ag-ss-peek-row[data-ag-ss-status="blocked"] {
+  --ag-ss-accent: #B84A3E;
+  --ag-ss-bg: rgba(184, 74, 62, 0.085);
+  --ag-ss-bg-hover: rgba(184, 74, 62, 0.145);
+  --ag-ss-bg-solid: color-mix(in srgb, #B84A3E 9%, var(--sidebar, #F7F5F0));
+}
+
+/* 深色模式适配（Onyx / Claude Warm Dark） */
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="todo"] {
+  --ag-ss-accent: #E38D6B;
+  --ag-ss-bg: rgba(227, 141, 107, 0.13);
+  --ag-ss-bg-hover: rgba(227, 141, 107, 0.2);
+  --ag-ss-bg-solid: color-mix(in srgb, #E38D6B 13%, var(--sidebar, #1E2022));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="toread"] {
+  --ag-ss-accent: #6FB0C0;
+  --ag-ss-bg: rgba(111, 176, 192, 0.13);
+  --ag-ss-bg-hover: rgba(111, 176, 192, 0.2);
+  --ag-ss-bg-solid: color-mix(in srgb, #6FB0C0 13%, var(--sidebar, #1E2022));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="toreview"] {
+  --ag-ss-accent: #B297DB;
+  --ag-ss-bg: rgba(178, 151, 219, 0.13);
+  --ag-ss-bg-hover: rgba(178, 151, 219, 0.2);
+  --ag-ss-bg-solid: color-mix(in srgb, #B297DB 13%, var(--sidebar, #1E2022));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="suspended"] {
+  --ag-ss-accent: #A89E92;
+  --ag-ss-bg: rgba(168, 158, 146, 0.13);
+  --ag-ss-bg-hover: rgba(168, 158, 146, 0.2);
+  --ag-ss-bg-solid: color-mix(in srgb, #A89E92 13%, var(--sidebar, #1E2022));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="wip"] {
+  --ag-ss-accent: #73B391;
+  --ag-ss-bg: rgba(115, 179, 145, 0.13);
+  --ag-ss-bg-hover: rgba(115, 179, 145, 0.2);
+  --ag-ss-bg-solid: color-mix(in srgb, #73B391 13%, var(--sidebar, #1E2022));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="blocked"] {
+  --ag-ss-accent: #DE7469;
+  --ag-ss-bg: rgba(222, 116, 105, 0.13);
+  --ag-ss-bg-hover: rgba(222, 116, 105, 0.2);
+  --ag-ss-bg-solid: color-mix(in srgb, #DE7469 13%, var(--sidebar, #1E2022));
+}
+
+/* 自定义关键词（通过 user/config.json smartSidebar.keywords 传入 --ag-ss-custom-*） */
+:is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-custom-accent="1"] {
+  --ag-ss-accent: var(--ag-ss-custom-light-accent);
+  --ag-ss-bg: color-mix(in srgb, var(--ag-ss-accent) 9%, transparent);
+  --ag-ss-bg-hover: color-mix(in srgb, var(--ag-ss-accent) 15%, transparent);
+  --ag-ss-bg-solid: color-mix(in srgb, var(--ag-ss-accent) 9%, var(--sidebar, #F7F5F0));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-custom-accent="1"] {
+  --ag-ss-accent: var(--ag-ss-custom-dark-accent, var(--ag-ss-custom-light-accent));
+  --ag-ss-bg: color-mix(in srgb, var(--ag-ss-accent) 14%, transparent);
+  --ag-ss-bg-hover: color-mix(in srgb, var(--ag-ss-accent) 21%, transparent);
+  --ag-ss-bg-solid: color-mix(in srgb, var(--ag-ss-accent) 14%, var(--sidebar, #1E2022));
+}
+
+/* 展开态原生行 + 折叠露出态行：统一应用克制纸感状态色（左侧 2.5px 色条 + 极淡底色） */
+:is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status]:not([data-selected="true"]) {
+  background-color: var(--ag-ss-bg) !important;
+  --row-bg: var(--ag-ss-bg-solid, var(--sidebar)) !important;
+  box-shadow: inset 2.5px 0 0 var(--ag-ss-accent) !important;
+}
+
+:is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status]:not([data-selected="true"]):hover {
+  background-color: var(--ag-ss-bg-hover) !important;
+  --row-bg: var(--ag-ss-bg-solid, var(--sidebar-muted)) !important;
+}
+
+:is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status][data-selected="true"] {
+  box-shadow: inset 2.5px 0 0 var(--ag-ss-accent), inset 0 0 0 1px color-mix(in srgb, var(--ag-ss-accent) 22%, transparent) !important;
+}
+
+/* 折叠态下的智能露出列表（挂在 [data-index] 容器内、[data-testid="project-header-container"] 之后） */
+.ag-ss-peek-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 4px;
+  margin: 0;
+}
+
+.ag-ss-peek-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px 6px 30px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  color: var(--ag-sidebar-row-fg, var(--foreground, #262422));
+  background-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.ag-ss-peek-row:hover {
+  background-color: var(--sidebar-muted, rgba(44, 42, 41, 0.06));
+}
+
+.ag-ss-peek-row[data-selected="true"] {
+  background-color: var(--sidebar-secondary, rgba(44, 42, 41, 0.09)) !important;
+  color: var(--ag-sidebar-selected-fg, var(--foreground, #0A0A0A)) !important;
+  font-weight: 500;
+}
+
+.ag-ss-peek-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.ag-ss-peek-meta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ag-sidebar-muted-fg, var(--muted-foreground, #787167));
+  opacity: 0.78;
+}
+
+.ag-ss-running-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--ag-ss-accent, #C8643B);
+  animation: ag-ss-pulse 1.6s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-ss-running-dot {
+  background-color: var(--ag-ss-accent, #E38D6B);
+}
+
+@keyframes ag-ss-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
