@@ -7,119 +7,103 @@
 [data-testid="conversation-row-sidebar"][data-ag-ss-status="todo"],
 .ag-ss-peek-row[data-ag-ss-status="todo"] {
   --ag-ss-accent: #C8643B;
-  --ag-ss-bg: rgba(200, 100, 59, 0.085);
-  --ag-ss-bg-hover: rgba(200, 100, 59, 0.145);
-  --ag-ss-bg-solid: color-mix(in srgb, #C8643B 9%, var(--sidebar, #F7F5F0));
 }
 
 [data-testid="conversation-row-sidebar"][data-ag-ss-status="toread"],
 .ag-ss-peek-row[data-ag-ss-status="toread"] {
   --ag-ss-accent: #3D6F7D;
-  --ag-ss-bg: rgba(61, 111, 125, 0.085);
-  --ag-ss-bg-hover: rgba(61, 111, 125, 0.145);
-  --ag-ss-bg-solid: color-mix(in srgb, #3D6F7D 9%, var(--sidebar, #F7F5F0));
 }
 
 [data-testid="conversation-row-sidebar"][data-ag-ss-status="toreview"],
 .ag-ss-peek-row[data-ag-ss-status="toreview"] {
   --ag-ss-accent: #7B5EA7;
-  --ag-ss-bg: rgba(123, 94, 167, 0.085);
-  --ag-ss-bg-hover: rgba(123, 94, 167, 0.145);
-  --ag-ss-bg-solid: color-mix(in srgb, #7B5EA7 9%, var(--sidebar, #F7F5F0));
 }
 
 [data-testid="conversation-row-sidebar"][data-ag-ss-status="suspended"],
 .ag-ss-peek-row[data-ag-ss-status="suspended"] {
   --ag-ss-accent: #8A7E72;
-  --ag-ss-bg: rgba(138, 126, 114, 0.095);
-  --ag-ss-bg-hover: rgba(138, 126, 114, 0.155);
-  --ag-ss-bg-solid: color-mix(in srgb, #8A7E72 10%, var(--sidebar, #F7F5F0));
 }
 
 [data-testid="conversation-row-sidebar"][data-ag-ss-status="wip"],
 .ag-ss-peek-row[data-ag-ss-status="wip"] {
   --ag-ss-accent: #467D62;
-  --ag-ss-bg: rgba(70, 125, 98, 0.085);
-  --ag-ss-bg-hover: rgba(70, 125, 98, 0.145);
-  --ag-ss-bg-solid: color-mix(in srgb, #467D62 9%, var(--sidebar, #F7F5F0));
 }
 
 [data-testid="conversation-row-sidebar"][data-ag-ss-status="blocked"],
 .ag-ss-peek-row[data-ag-ss-status="blocked"] {
   --ag-ss-accent: #B84A3E;
-  --ag-ss-bg: rgba(184, 74, 62, 0.085);
-  --ag-ss-bg-hover: rgba(184, 74, 62, 0.145);
-  --ag-ss-bg-solid: color-mix(in srgb, #B84A3E 9%, var(--sidebar, #F7F5F0));
 }
 
 /* 深色模式适配（Onyx / Claude Warm Dark） */
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="todo"] {
   --ag-ss-accent: #E38D6B;
-  --ag-ss-bg: rgba(227, 141, 107, 0.13);
-  --ag-ss-bg-hover: rgba(227, 141, 107, 0.2);
-  --ag-ss-bg-solid: color-mix(in srgb, #E38D6B 13%, var(--sidebar, #1E2022));
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="toread"] {
   --ag-ss-accent: #6FB0C0;
-  --ag-ss-bg: rgba(111, 176, 192, 0.13);
-  --ag-ss-bg-hover: rgba(111, 176, 192, 0.2);
-  --ag-ss-bg-solid: color-mix(in srgb, #6FB0C0 13%, var(--sidebar, #1E2022));
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="toreview"] {
   --ag-ss-accent: #B297DB;
-  --ag-ss-bg: rgba(178, 151, 219, 0.13);
-  --ag-ss-bg-hover: rgba(178, 151, 219, 0.2);
-  --ag-ss-bg-solid: color-mix(in srgb, #B297DB 13%, var(--sidebar, #1E2022));
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="suspended"] {
   --ag-ss-accent: #A89E92;
-  --ag-ss-bg: rgba(168, 158, 146, 0.13);
-  --ag-ss-bg-hover: rgba(168, 158, 146, 0.2);
-  --ag-ss-bg-solid: color-mix(in srgb, #A89E92 13%, var(--sidebar, #1E2022));
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="wip"] {
   --ag-ss-accent: #73B391;
-  --ag-ss-bg: rgba(115, 179, 145, 0.13);
-  --ag-ss-bg-hover: rgba(115, 179, 145, 0.2);
-  --ag-ss-bg-solid: color-mix(in srgb, #73B391 13%, var(--sidebar, #1E2022));
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status="blocked"] {
   --ag-ss-accent: #DE7469;
-  --ag-ss-bg: rgba(222, 116, 105, 0.13);
-  --ag-ss-bg-hover: rgba(222, 116, 105, 0.2);
-  --ag-ss-bg-solid: color-mix(in srgb, #DE7469 13%, var(--sidebar, #1E2022));
 }
 
 /* 自定义关键词（通过 user/config.json smartSidebar.keywords 传入 --ag-ss-custom-*） */
 :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-custom-accent="1"] {
   --ag-ss-accent: var(--ag-ss-custom-light-accent);
-  --ag-ss-bg: color-mix(in srgb, var(--ag-ss-accent) 9%, transparent);
-  --ag-ss-bg-hover: color-mix(in srgb, var(--ag-ss-accent) 15%, transparent);
-  --ag-ss-bg-solid: color-mix(in srgb, var(--ag-ss-accent) 9%, var(--sidebar, #F7F5F0));
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-custom-accent="1"] {
   --ag-ss-accent: var(--ag-ss-custom-dark-accent, var(--ag-ss-custom-light-accent));
-  --ag-ss-bg: color-mix(in srgb, var(--ag-ss-accent) 14%, transparent);
-  --ag-ss-bg-hover: color-mix(in srgb, var(--ag-ss-accent) 21%, transparent);
-  --ag-ss-bg-solid: color-mix(in srgb, var(--ag-ss-accent) 14%, var(--sidebar, #1E2022));
 }
 
-/* 展开态原生行 + 折叠露出态行：统一应用克制纸感状态色（左侧 2.5px 色条 + 极淡底色） */
+/* 统一计算实色状态背景（行主体与右侧操作渐隐遮罩共享完全一致的混合色，杜绝悬停色差） */
+:is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status] {
+  --ag-ss-bg-solid: color-mix(in srgb, var(--ag-ss-accent) 9%, var(--sidebar, #F7F5F0));
+  --ag-ss-bg-hover-solid: color-mix(in srgb, var(--ag-ss-accent) 15%, var(--sidebar, #F7F5F0));
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status] {
+  --ag-ss-bg-solid: color-mix(in srgb, var(--ag-ss-accent) 13%, var(--sidebar, #1E2022));
+  --ag-ss-bg-hover-solid: color-mix(in srgb, var(--ag-ss-accent) 20%, var(--sidebar, #1E2022));
+}
+
+/* 展开态原生行 + 折叠露出态行：统一应用克制纸感状态色（左侧 2.5px 色条 + 实色底） */
 :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status]:not([data-selected="true"]) {
-  background-color: var(--ag-ss-bg) !important;
-  --row-bg: var(--ag-ss-bg-solid, var(--sidebar)) !important;
+  background-color: var(--ag-ss-bg-solid) !important;
   box-shadow: inset 2.5px 0 0 var(--ag-ss-accent) !important;
 }
 
 :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status]:not([data-selected="true"]):hover {
-  background-color: var(--ag-ss-bg-hover) !important;
-  --row-bg: var(--ag-ss-bg-solid, var(--sidebar-muted)) !important;
+  background-color: var(--ag-ss-bg-hover-solid) !important;
+}
+
+/* 绕过 Tailwind @layer utilities 的 hover:![--row-bg]，直接同步右侧操作栏渐隐背景 */
+html body [data-testid="conversation-row-sidebar"][data-ag-ss-status]:not([data-selected="true"]) :is(.agy-row-actions, .agy-row-shortcut-badge)::before {
+  background: var(--ag-ss-bg-solid) !important;
+}
+
+html body [data-testid="conversation-row-sidebar"][data-ag-ss-status]:not([data-selected="true"]):hover :is(.agy-row-actions, .agy-row-shortcut-badge)::before {
+  background: var(--ag-ss-bg-hover-solid) !important;
+}
+
+body:not([data-agy-theme]) [data-testid="conversation-row-sidebar"][data-ag-ss-status]:not([data-selected="true"]) .agy-row-actions {
+  background: linear-gradient(to right, transparent 0%, var(--ag-ss-bg-solid) 25%) !important;
+}
+
+body:not([data-agy-theme]) [data-testid="conversation-row-sidebar"][data-ag-ss-status]:not([data-selected="true"]):hover .agy-row-actions {
+  background: linear-gradient(to right, transparent 0%, var(--ag-ss-bg-hover-solid) 25%) !important;
 }
 
 html body [data-testid="conversation-list-sidebar"] :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status][data-selected="true"],
