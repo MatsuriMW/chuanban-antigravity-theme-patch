@@ -22,57 +22,170 @@
   const PEEK_LIST_CLASS = 'ag-ss-peek-list';
   const PEEK_ROW_CLASS = 'ag-ss-peek-row';
   const FINISH_STORAGE_KEY = 'ag-smart-sidebar-finish-v1';
+  const PREFS_STORAGE_KEY = 'ag-smart-sidebar-prefs-v1';
   const CASCADE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  const DEFAULT_FINISH_MINUTES = 10;
+  const DEFAULT_KEYWORDS = ['todo', 'toread', 'toreview', 'suspended', 'wip', 'doing', 'blocked', 'waiting'];
+  const COLOR_SLOTS = ['todo', 'toread', 'toreview', 'wip', 'blocked', 'suspended'];
+  const SEMANTIC_COLOR_MAP = {
+    todo: 'todo',
+    toread: 'toread',
+    toreview: 'toreview',
+    suspended: 'suspended',
+    suspend: 'suspended',
+    paused: 'suspended',
+    wip: 'wip',
+    doing: 'wip',
+    blocked: 'blocked',
+    waiting: 'blocked'
+  };
 
   const userCfg = ctx?.config?.smartSidebar && typeof ctx.config.smartSidebar === 'object'
     ? ctx.config.smartSidebar
     : {};
-  const RECENT_WINDOW_MS =
-    typeof userCfg.recentFinishMinutes === 'number' && userCfg.recentFinishMinutes >= 0
-      ? userCfg.recentFinishMinutes * 60 * 1000
-      : 10 * 60 * 1000;
   const DEDUPE_PINNED = userCfg.dedupePinned !== false;
 
-  const DEFAULT_STATUS_DEFS = [
-    { key: 'blocked', patterns: ['blocked', 'waiting'] },
-    { key: 'toreview', patterns: ['toreview', 'to-review'] },
-    { key: 'todo', patterns: ['todo', 'to-do'] },
-    { key: 'toread', patterns: ['toread', 'to-read'] },
-    { key: 'wip', patterns: ['wip', 'doing'] },
-    { key: 'suspended', patterns: ['suspended', 'suspend', 'on-hold', 'paused'] }
-  ];
+  const cfgMinutes =
+    typeof userCfg.recentFinishMinutes === 'number' && Number.isFinite(userCfg.recentFinishMinutes) && userCfg.recentFinishMinutes >= 0
+      ? userCfg.recentFinishMinutes
+      : DEFAULT_FINISH_MINUTES;
+  const cfgHasKeywords = userCfg.keywords !== undefined;
+  const cfgKeywords = cfgHasKeywords ? userCfg.keywords : DEFAULT_KEYWORDS;
+  const baseSig = JSON.stringify({ recentFinishMinutes: cfgMinutes, keywords: cfgKeywords });
 
   function escapeRegex(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  function buildStatusMatchers() {
-    const customList = Array.isArray(userCfg.keywords) ? userCfg.keywords : [];
-    const merged = [];
-    for (const item of [...customList, ...DEFAULT_STATUS_DEFS]) {
-      if (!item || typeof item.key !== 'string' || !Array.isArray(item.patterns) || item.patterns.length === 0) continue;
-      const alts = item.patterns
-        .map((p) => String(p || '').trim())
-        .filter(Boolean)
-        .map(escapeRegex);
-      if (alts.length === 0) continue;
-      const regex = new RegExp(`(?:^|[^a-z0-9])(?:${alts.join('|')})(?=$|[^a-z0-9])`, 'i');
-      merged.push({
-        key: item.key.trim().toLowerCase(),
-        regex,
-        lightColor: typeof item.lightColor === 'string' ? item.lightColor.trim() : '',
-        darkColor: typeof item.darkColor === 'string' ? item.darkColor.trim() : ''
-      });
+  function hashColorSlot(token) {
+    let h = 0;
+    for (let i = 0; i < token.length; i++) {
+      h = (h * 31 + token.charCodeAt(i)) >>> 0;
     }
-    return merged;
+    return COLOR_SLOTS[h % COLOR_SLOTS.length];
   }
 
-  const STATUS_MATCHERS = buildStatusMatchers();
+  function compileTokenRegex(pat) {
+    const escaped = escapeRegex(pat);
+    if (/^[a-z0-9]+$/i.test(pat)) {
+      return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i');
+    }
+    return new RegExp(escaped, 'i');
+  }
+
+  function normalizeKeywordsInput(raw) {
+    if (typeof raw === 'string') {
+      return raw
+        .split(/[\s,，;；]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    if (Array.isArray(raw)) return raw;
+    return DEFAULT_KEYWORDS;
+  }
+
+  function buildStatusMatchers(rawKeywords) {
+    const list = normalizeKeywordsInput(rawKeywords);
+    const matchers = [];
+    for (const item of list) {
+      if (typeof item === 'string') {
+        const token = item.trim();
+        if (!token) continue;
+        const lower = token.toLowerCase();
+        const colorKey = SEMANTIC_COLOR_MAP[lower] || hashColorSlot(lower);
+        matchers.push({
+          key: colorKey,
+          label: token,
+          regex: compileTokenRegex(token),
+          lightColor: '',
+          darkColor: ''
+        });
+      } else if (item && typeof item === 'object') {
+        const patterns = Array.isArray(item.patterns)
+          ? item.patterns.map((p) => String(p || '').trim()).filter(Boolean)
+          : typeof item.pattern === 'string' && item.pattern.trim()
+            ? [item.pattern.trim()]
+            : typeof item.key === 'string' && item.key.trim()
+              ? [item.key.trim()]
+              : [];
+        if (patterns.length === 0) continue;
+        const rawKey = String(item.key || patterns[0]).trim().toLowerCase();
+        const colorKey = SEMANTIC_COLOR_MAP[rawKey] || (COLOR_SLOTS.includes(rawKey) ? rawKey : hashColorSlot(rawKey));
+        for (const pat of patterns) {
+          matchers.push({
+            key: colorKey,
+            label: pat,
+            regex: compileTokenRegex(pat),
+            lightColor: typeof item.lightColor === 'string' ? item.lightColor.trim() : '',
+            darkColor: typeof item.darkColor === 'string' ? item.darkColor.trim() : ''
+          });
+        }
+      }
+    }
+    return matchers;
+  }
+
+  function formatKeywordsForInput(rawKeywords) {
+    const list = normalizeKeywordsInput(rawKeywords);
+    const tokens = [];
+    for (const item of list) {
+      if (typeof item === 'string') {
+        const t = item.trim();
+        if (t) tokens.push(t);
+      } else if (item && typeof item === 'object') {
+        if (Array.isArray(item.patterns)) {
+          for (const p of item.patterns) {
+            const t = String(p || '').trim();
+            if (t) tokens.push(t);
+          }
+        } else if (item.key) {
+          tokens.push(String(item.key).trim());
+        }
+      }
+    }
+    return tokens.join(', ');
+  }
+
+  function loadInitialPrefs() {
+    try {
+      const raw = window.localStorage?.getItem(PREFS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.baseSig === baseSig) {
+          const mins =
+            typeof parsed.recentFinishMinutes === 'number' && Number.isFinite(parsed.recentFinishMinutes) && parsed.recentFinishMinutes >= 0
+              ? parsed.recentFinishMinutes
+              : cfgMinutes;
+          const kws = parsed.keywords !== undefined ? parsed.keywords : cfgKeywords;
+          return { recentFinishMinutes: mins, keywords: kws };
+        }
+      }
+    } catch (e) {}
+    return { recentFinishMinutes: cfgMinutes, keywords: cfgKeywords };
+  }
+
+  let activePrefs = loadInitialPrefs();
+  let recentWindowMs = activePrefs.recentFinishMinutes * 60 * 1000;
+  let statusMatchers = buildStatusMatchers(activePrefs.keywords);
+
+  function savePrefs(prefs) {
+    try {
+      window.localStorage?.setItem(
+        PREFS_STORAGE_KEY,
+        JSON.stringify({
+          baseSig,
+          recentFinishMinutes: prefs.recentFinishMinutes,
+          keywords: prefs.keywords
+        })
+      );
+    } catch (e) {}
+  }
 
   function matchStatusKeyword(title) {
     if (!title) return null;
-    for (const m of STATUS_MATCHERS) {
-      if (m.regex.test(title)) return m;
+    for (let i = 0; i < statusMatchers.length; i++) {
+      if (statusMatchers[i].regex.test(title)) return statusMatchers[i];
     }
     return null;
   }
@@ -166,7 +279,6 @@
       steps++;
     }
 
-    // 兜底把 DOM 里可见的置顶行也并入去重集合
     const domPinned = sidebar.querySelectorAll(`${ROW_SEL}[data-pinned="true"][data-cascade-id]`);
     for (let i = 0; i < domPinned.length; i++) {
       const cid = domPinned[i].getAttribute('data-cascade-id');
@@ -218,7 +330,7 @@
       if (!raw) return map;
       const obj = JSON.parse(raw);
       if (obj && typeof obj === 'object') {
-        const maxAge = Math.max(RECENT_WINDOW_MS * 2, 1200000);
+        const maxAge = Math.max(recentWindowMs * 2, 1200000);
         for (const [cid, ts] of Object.entries(obj)) {
           if (typeof ts === 'number' && now - ts <= maxAge) {
             map.set(cid, ts);
@@ -232,7 +344,7 @@
   function saveFinishTimes(map, now) {
     try {
       const obj = {};
-      const maxAge = Math.max(RECENT_WINDOW_MS * 2, 1200000);
+      const maxAge = Math.max(recentWindowMs * 2, 1200000);
       for (const [cid, ts] of map.entries()) {
         if (now - ts <= maxAge) obj[cid] = ts;
       }
@@ -384,7 +496,7 @@
         const lastModMs = parseTimestampMs(summary.lastModifiedTime);
         const finishRefMs = finishMap.get(cid) || lastModMs;
         const recentFinished =
-          !running && RECENT_WINDOW_MS > 0 && finishRefMs > 0 && now - finishRefMs <= RECENT_WINDOW_MS;
+          !running && recentWindowMs > 0 && finishRefMs > 0 && now - finishRefMs <= recentWindowMs;
         const statusMatch = matchStatusKeyword(title);
 
         if (running || recentFinished || statusMatch) {
@@ -480,15 +592,242 @@
     }
   }
 
+  // ============================================================================
+  // 系统设置 -> 外观界面 快捷配置行（防折叠时长 & 任务状态关键词）
+  // ============================================================================
+  function getUiStrings() {
+    const isEn = document.documentElement.getAttribute('data-ag-ui-lang') === 'en';
+    if (isEn) {
+      return {
+        windowLabel: 'Recent finish window',
+        windowDesc: 'Keep finished sessions visible after folder collapse (0 = running only)',
+        windowUnit: 'min',
+        kwLabel: 'Task status keywords',
+        kwDesc: 'Case-insensitive words kept uncollapsed and colored (comma or space separated)',
+        kwPlaceholder: 'todo, toread, toreview, suspended',
+        resetLabel: 'Reset'
+      };
+    }
+    return {
+      windowLabel: '刚完成防折叠时长',
+      windowDesc: '文件夹折叠后仍保留刚结束会话的时长（设为 0 仅保留运行中）',
+      windowUnit: '分钟',
+      kwLabel: '任务状态关键词',
+      kwDesc: '大小写不敏感整词匹配，匹配到的会话不被折叠并显示状态色（逗号或空格分隔）',
+      kwPlaceholder: 'todo, toread, toreview, suspended',
+      resetLabel: '重置'
+    };
+  }
+
+  function findAppearanceCard() {
+    const marked = document.querySelector('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');
+    let group = marked;
+    if (!group) {
+      const groups = document.querySelectorAll('.agy-card [data-slot="toggle-group"]');
+      for (let i = 0; i < groups.length; i++) {
+        if (groups[i].querySelector('button[data-ag-native-theme-slot="light"]')) {
+          group = groups[i];
+          break;
+        }
+      }
+    }
+    if (!group) return null;
+    const row = group.closest ? group.closest('.agy-card > div') : null;
+    return row ? { card: row.parentElement, rowClassName: row.className } : null;
+  }
+
+  function applyPrefs(nextPrefs, persist) {
+    const mins =
+      typeof nextPrefs.recentFinishMinutes === 'number' && Number.isFinite(nextPrefs.recentFinishMinutes) && nextPrefs.recentFinishMinutes >= 0
+        ? Math.min(1440, Math.round(nextPrefs.recentFinishMinutes))
+        : activePrefs.recentFinishMinutes;
+    const kws = nextPrefs.keywords !== undefined ? nextPrefs.keywords : activePrefs.keywords;
+    activePrefs = { recentFinishMinutes: mins, keywords: kws };
+    recentWindowMs = mins * 60 * 1000;
+    statusMatchers = buildStatusMatchers(kws);
+    if (persist) savePrefs(activePrefs);
+
+    const peeks = document.querySelectorAll(`.${PEEK_LIST_CLASS}`);
+    for (let i = 0; i < peeks.length; i++) {
+      delete peeks[i].dataset.agSsSig;
+    }
+    syncSettingsRowValues();
+    runSync();
+  }
+
+  function syncSettingsRowValues() {
+    const s = getUiStrings();
+    const winRow = document.querySelector('[data-ag-ss-row="window"]');
+    if (winRow) {
+      const lbl = winRow.querySelector('[data-ag-ss-label="window"]');
+      const desc = winRow.querySelector('[data-ag-ss-desc="window"]');
+      const unit = winRow.querySelector('[data-ag-ss-unit="window"]');
+      const inp = winRow.querySelector('input');
+      if (lbl && lbl.textContent !== s.windowLabel) lbl.textContent = s.windowLabel;
+      if (desc && desc.textContent !== s.windowDesc) desc.textContent = s.windowDesc;
+      if (unit && unit.textContent !== s.windowUnit) unit.textContent = s.windowUnit;
+      if (inp && document.activeElement !== inp) inp.value = String(activePrefs.recentFinishMinutes);
+    }
+
+    const kwRow = document.querySelector('[data-ag-ss-row="keywords"]');
+    if (kwRow) {
+      const lbl = kwRow.querySelector('[data-ag-ss-label="keywords"]');
+      const desc = kwRow.querySelector('[data-ag-ss-desc="keywords"]');
+      const inp = kwRow.querySelector('input');
+      const resetBtn = kwRow.querySelector('button');
+      if (lbl && lbl.textContent !== s.kwLabel) lbl.textContent = s.kwLabel;
+      if (desc && desc.textContent !== s.kwDesc) desc.textContent = s.kwDesc;
+      if (inp) {
+        if (inp.placeholder !== s.kwPlaceholder) inp.placeholder = s.kwPlaceholder;
+        if (document.activeElement !== inp) inp.value = formatKeywordsForInput(activePrefs.keywords);
+      }
+      if (resetBtn && resetBtn.textContent !== s.resetLabel) resetBtn.textContent = s.resetLabel;
+    }
+  }
+
+  function stopInputKeys(inp) {
+    for (const evName of ['keydown', 'keyup', 'keypress']) {
+      inp.addEventListener(evName, (e) => e.stopPropagation());
+    }
+  }
+
+  function ensureAppearanceSettingsRows() {
+    const found = findAppearanceCard();
+    if (!found || !found.card) return;
+    const { card, rowClassName } = found;
+    const s = getUiStrings();
+
+    if (!card.querySelector('[data-ag-ss-row="window"]')) {
+      const row = document.createElement('div');
+      row.setAttribute('data-ag-ss-row', 'window');
+      row.setAttribute('data-ag-ss-ui', '1');
+      row.className = rowClassName || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+      const left = document.createElement('div');
+      left.className = 'flex-1 flex flex-col gap-0.5';
+      const lbl = document.createElement('span');
+      lbl.setAttribute('data-ag-ss-label', 'window');
+      lbl.textContent = s.windowLabel;
+      const desc = document.createElement('span');
+      desc.setAttribute('data-ag-ss-desc', 'window');
+      desc.className = 'ag-ss-settings-desc';
+      desc.textContent = s.windowDesc;
+      left.appendChild(lbl);
+      left.appendChild(desc);
+
+      const right = document.createElement('div');
+      right.className = 'shrink-0 ag-ss-settings-controls';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.max = '1440';
+      inp.step = '1';
+      inp.className = 'ag-ss-settings-input ag-ss-settings-num';
+      inp.value = String(activePrefs.recentFinishMinutes);
+      stopInputKeys(inp);
+      const commitMinutes = () => {
+        const n = Number(inp.value);
+        if (!Number.isFinite(n) || n < 0) {
+          inp.value = String(activePrefs.recentFinishMinutes);
+          return;
+        }
+        applyPrefs({ recentFinishMinutes: n }, true);
+      };
+      inp.addEventListener('change', commitMinutes);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          commitMinutes();
+          inp.blur();
+        }
+      });
+
+      const unit = document.createElement('span');
+      unit.setAttribute('data-ag-ss-unit', 'window');
+      unit.className = 'ag-ss-settings-unit';
+      unit.textContent = s.windowUnit;
+
+      right.appendChild(inp);
+      right.appendChild(unit);
+      row.appendChild(left);
+      row.appendChild(right);
+      card.appendChild(row);
+    }
+
+    if (!card.querySelector('[data-ag-ss-row="keywords"]')) {
+      const row = document.createElement('div');
+      row.setAttribute('data-ag-ss-row', 'keywords');
+      row.setAttribute('data-ag-ss-ui', '1');
+      row.className = rowClassName || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+      const left = document.createElement('div');
+      left.className = 'flex-1 flex flex-col gap-0.5';
+      const lbl = document.createElement('span');
+      lbl.setAttribute('data-ag-ss-label', 'keywords');
+      lbl.textContent = s.kwLabel;
+      const desc = document.createElement('span');
+      desc.setAttribute('data-ag-ss-desc', 'keywords');
+      desc.className = 'ag-ss-settings-desc';
+      desc.textContent = s.kwDesc;
+      left.appendChild(lbl);
+      left.appendChild(desc);
+
+      const right = document.createElement('div');
+      right.className = 'shrink-0 ag-ss-settings-controls';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'ag-ss-settings-input ag-ss-settings-kw';
+      inp.placeholder = s.kwPlaceholder;
+      inp.value = formatKeywordsForInput(activePrefs.keywords);
+      stopInputKeys(inp);
+      const commitKeywords = () => {
+        const nextTokens = normalizeKeywordsInput(inp.value);
+        applyPrefs({ keywords: nextTokens }, true);
+      };
+      inp.addEventListener('change', commitKeywords);
+      inp.addEventListener('blur', commitKeywords);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          commitKeywords();
+          inp.blur();
+        }
+      });
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'ag-ss-settings-reset';
+      resetBtn.textContent = s.resetLabel;
+      resetBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          window.localStorage?.removeItem(PREFS_STORAGE_KEY);
+        } catch (err) {}
+        applyPrefs({ recentFinishMinutes: cfgMinutes, keywords: cfgKeywords }, false);
+      });
+
+      right.appendChild(inp);
+      right.appendChild(resetBtn);
+      row.appendChild(left);
+      row.appendChild(right);
+      card.appendChild(row);
+    }
+
+    syncSettingsRowValues();
+  }
+
   let disposed = false;
   let rafId = 0;
   let pollTimer = null;
+  let clickTimer = null;
   let observedSidebar = null;
   let observer = null;
 
   function runSync() {
     rafId = 0;
     if (disposed) return;
+
+    ensureAppearanceSettingsRows();
+
     const sidebar = document.querySelector(SIDEBAR_SEL);
     if (!sidebar) return;
 
@@ -535,8 +874,17 @@
     if (!document.hidden) scheduleSync();
   };
 
+  const onDocClick = () => {
+    if (disposed || clickTimer) return;
+    clickTimer = window.setTimeout(() => {
+      clickTimer = null;
+      if (!disposed) ensureAppearanceSettingsRows();
+    }, 80);
+  };
+
   window.addEventListener('popstate', onVisibilityOrPop);
   document.addEventListener('visibilitychange', onVisibilityOrPop);
+  document.addEventListener('click', onDocClick, true);
 
   pollTimer = window.setInterval(() => {
     if (!disposed && !document.hidden) runSync();
@@ -556,6 +904,10 @@
       clearInterval(pollTimer);
       pollTimer = null;
     }
+    if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+    }
     if (observer) {
       observer.disconnect();
       observer = null;
@@ -563,6 +915,12 @@
     observedSidebar = null;
     window.removeEventListener('popstate', onVisibilityOrPop);
     document.removeEventListener('visibilitychange', onVisibilityOrPop);
+    document.removeEventListener('click', onDocClick, true);
+
+    const uiRows = document.querySelectorAll('[data-ag-ss-ui="1"]');
+    for (let i = 0; i < uiRows.length; i++) {
+      uiRows[i].remove();
+    }
 
     const sidebar = document.querySelector(SIDEBAR_SEL);
     if (sidebar) {

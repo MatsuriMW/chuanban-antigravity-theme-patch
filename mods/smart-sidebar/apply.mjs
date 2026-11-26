@@ -18,6 +18,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const START_MARKER = '/* __AG_MOD_SMART_SIDEBAR_START__ */';
 const END_MARKER = '/* __AG_MOD_SMART_SIDEBAR_END__ */';
 
+const DEFAULT_CONFIG_SECTION = {
+  enabled: true,
+  recentFinishMinutes: 10,
+  dedupePinned: true,
+  keywords: ['todo', 'toread', 'toreview', 'suspended', 'wip', 'doing', 'blocked', 'waiting']
+};
+
 function getArg(flag, fallback) {
   const idx = process.argv.indexOf(flag);
   if (idx !== -1 && idx + 1 < process.argv.length) return process.argv[idx + 1];
@@ -59,12 +66,14 @@ function removeMarkedBlock(existing) {
 fs.mkdirSync(targetDir, { recursive: true });
 const customJsPath = path.join(targetDir, 'custom.js');
 const customCssPath = path.join(targetDir, 'custom.css');
+const configJsonPath = path.join(targetDir, 'config.json');
 
 const prevJs = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
 const prevCss = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
 
 let jsRes;
 let cssRes;
+let cfgStatus = 'unchanged';
 
 if (isRemove) {
   jsRes = removeMarkedBlock(prevJs);
@@ -74,6 +83,25 @@ if (isRemove) {
   const modCss = fs.readFileSync(path.join(__dirname, 'smart-sidebar.css'), 'utf8');
   jsRes = upsertMarkedBlock(prevJs, modJs);
   cssRes = upsertMarkedBlock(prevCss, modCss);
+
+  if (fs.existsSync(configJsonPath)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(configJsonPath, 'utf8'));
+      if (cfg && typeof cfg === 'object' && !Array.isArray(cfg)) {
+        if (!('smartSidebar' in cfg)) {
+          cfg.smartSidebar = DEFAULT_CONFIG_SECTION;
+          fs.writeFileSync(configJsonPath, `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
+          cfgStatus = 'added-default';
+        } else {
+          cfgStatus = 'preserved';
+        }
+      }
+    } catch {
+      cfgStatus = 'invalid-json-skipped';
+    }
+  } else {
+    cfgStatus = 'missing';
+  }
 }
 
 fs.writeFileSync(customJsPath, jsRes.text, 'utf8');
@@ -86,7 +114,8 @@ console.log(
       targetDir,
       action: isRemove ? 'remove' : 'apply',
       customJs: { path: customJsPath, status: jsRes.status, bytes: Buffer.byteLength(jsRes.text, 'utf8') },
-      customCss: { path: customCssPath, status: cssRes.status, bytes: Buffer.byteLength(cssRes.text, 'utf8') }
+      customCss: { path: customCssPath, status: cssRes.status, bytes: Buffer.byteLength(cssRes.text, 'utf8') },
+      configJson: { path: configJsonPath, status: cfgStatus }
     },
     null,
     2

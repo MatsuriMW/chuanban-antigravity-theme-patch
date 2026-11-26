@@ -122,7 +122,8 @@
   --row-bg: var(--ag-ss-bg-solid, var(--sidebar-muted)) !important;
 }
 
-:is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status][data-selected="true"] {
+html body [data-testid="conversation-list-sidebar"] :is([data-testid="conversation-row-sidebar"], .ag-ss-peek-row)[data-ag-ss-status][data-selected="true"],
+html body [data-testid="conversation-list-sidebar"] .agy-sidebar-row[data-ag-ss-status][data-selected="true"] {
   box-shadow: inset 2.5px 0 0 var(--ag-ss-accent), inset 0 0 0 1px color-mix(in srgb, var(--ag-ss-accent) 22%, transparent) !important;
 }
 
@@ -208,4 +209,69 @@
     opacity: 1;
     transform: scale(1.12);
   }
+}
+
+/* 设置 -> 外观界面 快捷定制控件 */
+.ag-ss-settings-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ag-ss-settings-input {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border, rgba(44, 42, 41, 0.16));
+  background: var(--background, rgba(255, 255, 255, 0.75));
+  color: var(--foreground, #262422);
+  font-size: 12.5px;
+  line-height: 1.2;
+  outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.ag-ss-settings-input:focus {
+  border-color: var(--primary, #3D6F7D);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #3D6F7D) 18%, transparent);
+}
+
+.ag-ss-settings-num {
+  width: 68px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-ss-settings-kw {
+  width: 220px;
+}
+
+.ag-ss-settings-unit {
+  font-size: 12px;
+  color: var(--muted-foreground, #6E6A66);
+  white-space: nowrap;
+}
+
+.ag-ss-settings-reset {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border, rgba(44, 42, 41, 0.16));
+  background: transparent;
+  color: var(--muted-foreground, #6E6A66);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.ag-ss-settings-reset:hover {
+  background: var(--secondary, rgba(44, 42, 41, 0.07));
+  color: var(--foreground, #262422);
+}
+
+.ag-ss-settings-desc {
+  font-size: 12px;
+  color: var(--muted-foreground, #6E6A66);
+  line-height: 1.35;
 }
