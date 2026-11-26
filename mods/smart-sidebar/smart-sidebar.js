@@ -461,7 +461,10 @@
     const groupByLabel = new Map();
     for (const g of groups) {
       if (!g || !g.id) continue;
-      groupById.set(g.id, g);
+      const prev = groupById.get(g.id);
+      if (!prev || (Array.isArray(g.conversationIds) && g.conversationIds.length > (prev.conversationIds?.length || 0))) {
+        groupById.set(g.id, g);
+      }
       if (g.label) groupByLabel.set(g.label, g);
     }
 
@@ -478,7 +481,7 @@
 
       const projectId = idxEl.getAttribute('data-sidebar-section-drop-id') || '';
       const projectLabel = headerBtn.getAttribute('data-project-label') || '';
-      const group = groupById.get(projectId) || (projectLabel ? groupByLabel.get(projectLabel) : null);
+      const group = (projectLabel ? groupByLabel.get(projectLabel) : null) || groupById.get(projectId);
       if (!group || !Array.isArray(group.conversationIds)) {
         removePeekList(idxEl, virtualizer);
         continue;
@@ -543,10 +546,11 @@
         else if (item.recentFinished) row.setAttribute('data-ag-ss-recent', 'true');
         applyStatusAttributes(row, item.statusMatch);
 
+        const isEn = isUiEnglish();
         const tipSuffix = item.running
-          ? '运行中'
+          ? (isEn ? 'Running' : '运行中')
           : item.recentFinished
-            ? `刚完成 (${item.relTime})`
+            ? (isEn ? `Finished (${item.relTime})` : `刚完成 (${item.relTime})`)
             : item.relTime;
         row.title = tipSuffix ? `${item.title} · ${tipSuffix}` : item.title;
 
@@ -575,6 +579,7 @@
           e.preventDefault();
           e.stopPropagation();
           navigateToConversation(router, item.cid, group.id || projectId);
+          window.setTimeout(scheduleSync, 50);
         };
         row.addEventListener('pointerdown', (e) => e.stopPropagation());
         row.addEventListener('click', open);
@@ -595,9 +600,12 @@
   // ============================================================================
   // 系统设置 -> 外观界面 快捷配置行（防折叠时长 & 任务状态关键词）
   // ============================================================================
+  function isUiEnglish() {
+    return document.documentElement.getAttribute('data-ag-lang') === 'en';
+  }
+
   function getUiStrings() {
-    const isEn = document.documentElement.getAttribute('data-ag-ui-lang') === 'en';
-    if (isEn) {
+    if (isUiEnglish()) {
       return {
         windowLabel: 'Recent finish window',
         windowDesc: 'Keep finished sessions visible after folder collapse (0 = running only)',
@@ -731,7 +739,12 @@
           inp.value = String(activePrefs.recentFinishMinutes);
           return;
         }
-        applyPrefs({ recentFinishMinutes: n }, true);
+        const normalized = Math.min(1440, Math.round(n));
+        if (normalized === activePrefs.recentFinishMinutes) {
+          inp.value = String(normalized);
+          return;
+        }
+        applyPrefs({ recentFinishMinutes: normalized }, true);
       };
       inp.addEventListener('change', commitMinutes);
       inp.addEventListener('keydown', (e) => {
@@ -781,6 +794,9 @@
       stopInputKeys(inp);
       const commitKeywords = () => {
         const nextTokens = normalizeKeywordsInput(inp.value);
+        if (nextTokens.join(', ') === formatKeywordsForInput(activePrefs.keywords)) {
+          return;
+        }
         applyPrefs({ keywords: nextTokens }, true);
       };
       inp.addEventListener('change', commitKeywords);
@@ -821,6 +837,25 @@
   let clickTimer = null;
   let observedSidebar = null;
   let observer = null;
+  let subscribedRouter = null;
+  let routerUnsub = null;
+
+  function ensureRouterSubscribed(router) {
+    if (!router || subscribedRouter === router) return;
+    if (typeof routerUnsub === 'function') {
+      try {
+        routerUnsub();
+      } catch (e) {}
+      routerUnsub = null;
+    }
+    subscribedRouter = router;
+    if (typeof router.subscribe === 'function') {
+      try {
+        const unsub = router.subscribe('onResolved', scheduleSync);
+        if (typeof unsub === 'function') routerUnsub = unsub;
+      } catch (e) {}
+    }
+  }
 
   function runSync() {
     rafId = 0;
@@ -833,6 +868,7 @@
 
     attachObserver(sidebar);
     const state = readSidebarState(sidebar);
+    ensureRouterSubscribed(state.router);
     const now = Date.now();
     if (state.summaryMap.size > 0) {
       updateRunTracking(state.summaryMap, now);
@@ -912,6 +948,13 @@
       observer.disconnect();
       observer = null;
     }
+    if (typeof routerUnsub === 'function') {
+      try {
+        routerUnsub();
+      } catch (e) {}
+      routerUnsub = null;
+    }
+    subscribedRouter = null;
     observedSidebar = null;
     window.removeEventListener('popstate', onVisibilityOrPop);
     document.removeEventListener('visibilitychange', onVisibilityOrPop);

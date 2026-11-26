@@ -150,6 +150,10 @@ html body [data-testid="conversation-list-sidebar"] .agy-sidebar-row[data-ag-ss-
   font-weight: 500;
 }
 
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-ss-peek-row[data-selected="true"] {
+  background-color: var(--onyx-selected, var(--sidebar-secondary, #252E34)) !important;
+}
+
 .ag-ss-peek-title {
   flex: 1 1 auto;
   min-width: 0;
