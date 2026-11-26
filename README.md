@@ -16,6 +16,29 @@
 
 ---
 
+## 🍴 本 Fork 增强：侧栏智能防折叠 & 状态着色（[`mods/smart-sidebar`](mods/smart-sidebar/README.md)）
+
+> 本仓库基于 [`Anarcadia/chuanban-antigravity-theme-patch`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) fork，**未改动任何上游 `core/` 内核与 `install.mjs` 代码**。全部增强均隔离在独立目录 `mods/smart-sidebar/`，通过官方 `user/` 改装层以标记块注入（与 Quota Bar 等其他 `user/` 插件共存），后续同步上游更新时代码零冲突、升级不覆盖配置。
+
+- **运行中 & 刚完成会话防折叠**：折叠项目文件夹时，正在运行或刚结束（默认 `10` 分钟内，可自定义，设为 `0` 仅保留运行中）的会话会自动在文件夹下方保持露出，到时自动收起；点击或双击即可通过原生路由无刷新切换进入。
+- **任务状态关键词防折叠 + 主题协调着色**：标题含状态关键词（默认 `todo`、`toread`、`toreview`、`suspended`、`wip`、`doing`、`blocked`、`waiting`，纯单词大小写不敏感、无连字符，支持自定义增删）的会话折叠时不隐藏，并在展开态与折叠态统一显示适配当前亮/暗主题的左侧色条与柔和底色（右侧悬停操作栏底色与渐隐遮罩完全同步）。
+- **置顶去重 & 原生交互保留**：已在「置顶对话」中的会话在下方项目折叠时自动去重；展开态完整保留 Antigravity 原生悬停信息卡片。
+- **双入口自定义**：可在客户端「**系统设置 → 外观界面**」底部直接修改防折叠时长与关键词（即时生效），也可编辑 `~/.gemini/antigravity/theme-patch/user/config.json` 中的 `smartSidebar` 段；详见 [`mods/smart-sidebar/README.md`](mods/smart-sidebar/README.md)。
+
+```bash
+# 1. 部署/升级主补丁（保留 user/ 全部定制）
+node install.mjs install && node install.mjs verify
+
+# 2. 启用/更新本 Fork 的侧栏增强（卸载加 --remove）
+node mods/smart-sidebar/apply.mjs
+
+# 3. 后续同步上游新版本
+git fetch upstream && git merge upstream/main && git push origin main
+node install.mjs install && node install.mjs verify
+```
+
+---
+
 ## ✨ 核心特性
 
 - **多套打磨风格与系统日夜自动跟随**：内置温润耐看的**莫兰迪古典矿物风格**（默认）、深度打磨的**仿 Claude 书卷暖白风格（`Absolutely！`）**、护眼的**温润书卷夜间风格**与深海冷碳深色模式，提供独立的**「跟随系统」**自动日夜配对开关，并支持在设置面板一键切回**官方原版风格**（同步恢复官方原版字体）。
